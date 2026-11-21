@@ -38,7 +38,7 @@ npm run preview   # serve dist/ locally
 All build-time only; the shipped site contains only the compiled app:
 
 - `svelte`, `vite`, `@sveltejs/vite-plugin-svelte`: framework and bundler
-- `typescript` (pinned to 5.x, because `svelte-check` does not support TypeScript 7 yet) and `svelte-check`: type checking
+- `typescript` (held at 6.x, because `svelte-check` does not support TypeScript 7 yet) and `svelte-check`: type checking
 - `vitest`: tests
 
 There is no router, UI kit, i18n or PWA library. The hash router (`src/router.svelte.ts`) and the service worker (`src/sw-template.js`, built into `dist/sw.js` by a small plugin in `vite.config.ts`) are hand-written.
