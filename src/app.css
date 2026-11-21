@@ -1,0 +1,241 @@
+:root {
+  color-scheme: light;
+  --bg: #eef1f5;
+  --surface: #ffffff;
+  --surface-2: #f5f7fa;
+  --border: #d5dbe3;
+  --text: #121a24;
+  --muted: #5a6675;
+  --accent: #c8241b;
+  --accent-strong: #a51b13;
+  --accent-text: #ffffff;
+  --focus: #1f6feb;
+  --shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 2px 8px rgb(16 24 40 / 0.06);
+
+  /* event colours (the app's log colours, tuned per theme) */
+  --ev-announcement: #2f5d7c;
+  --ev-data: #8a6a00;
+  --ev-noise: #6b7280;
+  --ev-internal: #23852d;
+  --ev-external: #7a4b9e;
+  --ev-zone-red: #c8241b;
+  --ev-zone-white: #4b5563;
+  --ev-zone-blue: #0b7fb3;
+  --ev-intro: #2f5d7c;
+  --ev-time: #5a6675;
+
+  --radius: 12px;
+  --radius-sm: 8px;
+  --gutter: 16px;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0a0e14;
+    --surface: #121822;
+    --surface-2: #19212d;
+    --border: #263142;
+    --text: #e8edf3;
+    --muted: #8d9aab;
+    --accent: #ef3b2d;
+    --accent-strong: #ff5a4c;
+    --accent-text: #ffffff;
+    --focus: #58a6ff;
+    --shadow: none;
+
+    --ev-announcement: #c7ebfc;
+    --ev-data: #fff9ad;
+    --ev-noise: #a8a9a8;
+    --ev-internal: #4cb847;
+    --ev-external: #bc8cbf;
+    --ev-zone-red: #ff4b52;
+    --ev-zone-white: #ffffff;
+    --ev-zone-blue: #2dbcf5;
+    --ev-intro: #c7ebfc;
+    --ev-time: #80a9bc;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0a0e14;
+  --surface: #121822;
+  --surface-2: #19212d;
+  --border: #263142;
+  --text: #e8edf3;
+  --muted: #8d9aab;
+  --accent: #ef3b2d;
+  --accent-strong: #ff5a4c;
+  --accent-text: #ffffff;
+  --focus: #58a6ff;
+  --shadow: none;
+
+  --ev-announcement: #c7ebfc;
+  --ev-data: #fff9ad;
+  --ev-noise: #a8a9a8;
+  --ev-internal: #4cb847;
+  --ev-external: #bc8cbf;
+  --ev-zone-red: #ff4b52;
+  --ev-zone-white: #ffffff;
+  --ev-zone-blue: #2dbcf5;
+  --ev-intro: #c7ebfc;
+  --ev-time: #80a9bc;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s, border-color 0.15s, transform 0.05s;
+}
+
+.btn:hover {
+  background: var(--surface-2);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.btn-primary:hover {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.btn-ghost:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.btn svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.page {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 20px var(--gutter) 32px;
+}
+
+.page-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.section-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
