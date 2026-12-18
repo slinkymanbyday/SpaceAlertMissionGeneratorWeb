@@ -63,11 +63,18 @@ export function createRng(seed: number): Rng {
   };
 }
 
-/** A fresh, non-zero 32-bit seed. */
+/** A fresh, non-zero 32-bit seed. Falls back to Math.random when crypto is unavailable. */
 export function randomSeed(): number {
-  const buf = new Uint32Array(1);
-  do {
-    globalThis.crypto.getRandomValues(buf);
-  } while (buf[0] === 0);
-  return buf[0];
+  if (typeof globalThis.crypto?.getRandomValues === 'function') {
+    const buf = new Uint32Array(1);
+    do {
+      globalThis.crypto.getRandomValues(buf);
+    } while (buf[0] === 0);
+    return buf[0];
+  }
+  let seed = 0;
+  while (seed === 0) {
+    seed = Math.floor(Math.random() * 0xffffffff);
+  }
+  return seed;
 }

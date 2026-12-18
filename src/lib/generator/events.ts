@@ -160,7 +160,9 @@ export class Announcement implements EventBase {
   readonly textColor = '#C7EBFC';
   constructor(readonly type: number) {}
   get lengthInSeconds(): number {
-    return ANNOUNCEMENT_LENGTHS[this.type] ?? -1;
+    const length = ANNOUNCEMENT_LENGTHS[this.type];
+    if (length === undefined) throw new Error(`Unknown announcement type: ${this.type}`);
+    return length;
   }
   toString() {
     return `Announcement[${this.type}]`;
