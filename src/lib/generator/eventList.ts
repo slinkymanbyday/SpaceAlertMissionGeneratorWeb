@@ -99,11 +99,7 @@ export class EventList {
   addEvent(time: number, event: MissionEvent): boolean {
     if (!this.checkTime(time, event.lengthInSeconds)) return false;
     const index = this.upperBound(time);
-    if (index > 0 && this.entries[index - 1].time === time) {
-      this.entries[index - 1] = { time, event };
-    } else {
-      this.entries.splice(index, 0, { time, event });
-    }
+    this.entries.splice(index, 0, { time, event });
     return true;
   }
 
@@ -163,8 +159,8 @@ export class EventList {
    */
   compressTime(): void {
     let next = 0;
-    this.entries = this.entries.map(({ event }, index) => {
-      const ev = index > 0 && event instanceof WhiteNoise && event.lengthInSeconds > 4 ? new WhiteNoise(4) : event;
+    this.entries = this.entries.map(({ event }) => {
+      const ev = event instanceof WhiteNoise && event.lengthInSeconds > 4 ? new WhiteNoise(4) : event;
       const time = next;
       next += ev.lengthInSeconds;
       return { time, event: ev };

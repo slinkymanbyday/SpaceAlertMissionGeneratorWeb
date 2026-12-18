@@ -60,7 +60,7 @@ export function spread(
     left--;
   }
   let next = 0;
-  while (left > 0) {
+  while (left > 0 && overflowOrder.length > 0) {
     counts[overflowOrder[next++ % overflowOrder.length]]++;
     left--;
   }
@@ -90,15 +90,17 @@ export function generateWhiteNoiseChunks(
       chunks.push(time);
     } else {
       // too short for a chunk of its own: add it to the last chunk that stays
-      // within the maximum, or else to the last chunk
-      let index = chunks.length - 1;
+      // within the maximum; if none has room, start a new (short) chunk rather
+      // than exceeding the maximum
+      let merged = false;
       for (let i = chunks.length - 1; i >= 0; i--) {
         if (chunks[i] + time <= chunkRange[1]) {
-          index = i;
+          chunks[i] += time;
+          merged = true;
           break;
         }
       }
-      chunks[index] += time;
+      if (!merged) chunks.push(time);
     }
     time = 0;
   }

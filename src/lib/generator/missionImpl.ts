@@ -90,7 +90,9 @@ export function generateRandomMission(prefs: MissionPreferences): GeneratedMissi
     showUnconfirmed: prefs.showUnconfirmed,
     threatUnconfirmed: Math.min(prefs.threatUnconfirmed, standard.unconfirmedPoints),
   };
-  if (!fallback.showUnconfirmed && fallback.players !== 5) fallback.threatLevel -= standard.unconfirmedPoints;
+  if (!fallback.showUnconfirmed && fallback.players !== 5) {
+    fallback.threatLevel = Math.max(1, fallback.threatLevel - standard.unconfirmedPoints);
+  }
   for (let i = 0; i < RANDOM_MISSION_ATTEMPTS; i++) {
     const attempt = generateMission(fallback, rng);
     if (attempt) return { events: attempt.events, seed, fellBack: true };

@@ -90,6 +90,9 @@ function logFor(event: MissionEvent, time: number, spans: TextSpan[]): LogEntry 
 
 /** Spoken parts of a threat ("Unconfirmed report. Time T+3. Serious threat. Zone red.") */
 function threatElements(threat: Threat): Element[] {
+  if (threat.time < 1 || threat.time > 8) {
+    throw new Error(`Threat turn out of range: ${threat.time} (expected 1-8)`);
+  }
   const parts: Element[] = [];
   if (!threat.isConfirmed) parts.push('UnconfirmedReport');
   parts.push(THREAT_TIMES[threat.time - 1]);
@@ -100,6 +103,9 @@ function threatElements(threat: Threat): Element[] {
 }
 
 function threatSpans(threat: Threat): TextSpan[] {
+  if (threat.time < 1 || threat.time > 8) {
+    throw new Error(`Threat turn out of range: ${threat.time} (expected 1-8)`);
+  }
   const spans: TextSpan[] = [];
   if (!threat.isConfirmed) spans.push({ text: `[${GRAMMAR.UnconfirmedReport.text}: `, bold: true });
   spans.push({ text: GRAMMAR[THREAT_TIMES[threat.time - 1]].text, bold: true }, { text: '. ' });
