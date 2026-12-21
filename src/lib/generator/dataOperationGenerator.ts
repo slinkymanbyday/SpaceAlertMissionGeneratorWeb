@@ -69,7 +69,8 @@ export function spread(
 
 /**
  * Splits a random total white noise time into chunks of 9-20 seconds. A
- * leftover shorter than the minimum chunk is added to an earlier chunk.
+ * leftover shorter than the minimum chunk is added to an earlier chunk, or
+ * evened out with the last chunk when no chunk has room for it.
  */
 export function generateWhiteNoiseChunks(
   rng: Rng,
@@ -90,8 +91,7 @@ export function generateWhiteNoiseChunks(
       chunks.push(time);
     } else {
       // too short for a chunk of its own: add it to the last chunk that stays
-      // within the maximum; if none has room, start a new (short) chunk rather
-      // than exceeding the maximum
+      // within the maximum
       let merged = false;
       for (let i = chunks.length - 1; i >= 0; i--) {
         if (chunks[i] + time <= chunkRange[1]) {
@@ -100,7 +100,13 @@ export function generateWhiteNoiseChunks(
           break;
         }
       }
-      if (!merged) chunks.push(time);
+      if (!merged) {
+        // no chunk has room: share the last chunk and the leftover between two
+        // chunks, so neither is too long nor a blackout of a second or two
+        const both = chunks.pop()! + time;
+        const half = Math.trunc(both / 2);
+        chunks.push(both - half, half);
+      }
     }
     time = 0;
   }

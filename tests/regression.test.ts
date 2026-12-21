@@ -2,7 +2,7 @@
  * Regression tests for issues found during code review.
  * Each test describes the expected (fixed) behaviour.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   Announcement,
   ANNOUNCEMENT_PH1_START,
@@ -16,11 +16,11 @@ import { createRng } from '../src/lib/generator/rng';
 import { parseEvent } from '../src/lib/narration/parser';
 import { PhasesGenerator } from '../src/lib/generator/phasesGenerator';
 import { ThreatGroup } from '../src/lib/generator/threatLayoutGenerator';
-import { defaultMissionPreferences } from '../src/lib/generator/missionPreferences';
-import { PROFILES } from '../src/lib/generator/missionProfile';
+import { toMissionPreferences } from '../src/lib/generator/missionPreferences';
+import { MISSION_MODES, PROFILES } from '../src/lib/generator/missionProfile';
 import { generateRandomMission } from '../src/lib/generator/missionImpl';
 import { randomSeed } from '../src/lib/generator/rng';
-import { prefs, range, sum } from './helpers';
+import { range, sum, threatsOn } from './helpers';
 
 describe('Announcement.lengthInSeconds', () => {
   it('throws for an unknown announcement type instead of returning -1', () => {
@@ -62,11 +62,11 @@ describe('generateWhiteNoiseChunks max chunk size', () => {
     }
   });
 
-  it('produces only positive chunks (small chunks are acceptable to avoid exceeding max)', () => {
+  it('never produces a chunk shorter than chunkRange min', () => {
     for (const seed of range(1, 500)) {
       const chunks = generateWhiteNoiseChunks(createRng(seed), [45, 60], [9, 20]);
       for (const c of chunks) {
-        expect(c, `seed ${seed}: non-positive chunk ${c} (chunks: ${chunks})`).toBeGreaterThanOrEqual(1);
+        expect(c, `seed ${seed}: chunk ${c} is below min 9 (chunks: ${chunks})`).toBeGreaterThanOrEqual(9);
       }
     }
   });
@@ -92,25 +92,12 @@ describe('spread with empty overflowOrder', () => {
 
 describe('PhasesGenerator.generate attempt count', () => {
   it('runs exactly `tries` attempts, not tries + 1', () => {
-    // Build a scenario that always fails so we can count attempts.
-    // Use impossible phase times (too short for any threat).
-    const threats = [
-      new ThreatGroup(Threat.internal(1, true, false), null),
-      new ThreatGroup(null, null),
-      new ThreatGroup(null, null),
-      new ThreatGroup(null, null),
-      new ThreatGroup(null, null),
-      new ThreatGroup(null, null),
-      new ThreatGroup(null, null),
-      new ThreatGroup(null, null),
-    ];
+    const threats = Array.from({ length: 8 }, () => new ThreatGroup(null, null));
     const bundle = { incomingData: [0, 0, 0] as [number, number, number], dataTransfers: [0, 0, 0] as [number, number, number], success: true };
     const gen = new PhasesGenerator(threats, createRng(1), [5, 5, 5], bundle, []);
-    // With 5-second phases, the phase announcements alone won't fit.
-    // generate(0) should try exactly 1 time (not 0, not 2).
-    // We verify by checking it returns null (cannot succeed) and doesn't hang.
-    const result = gen.generate(0);
-    expect(result).toBeNull();
+    const attempts = vi.spyOn(gen as unknown as { generatePhases(list: EventList): boolean }, 'generatePhases').mockReturnValue(false);
+    expect(gen.generate(3)).toBeNull();
+    expect(attempts).toHaveBeenCalledTimes(3);
   });
 });
 
@@ -160,39 +147,32 @@ describe('randomSeed without crypto', () => {
   });
 });
 
-describe('generateRandomMission fallback threatLevel clamping', () => {
-  it('never produces a negative or zero threatLevel in the final fallback', () => {
-    // Create prefs that will definitely fail generation (impossible settings)
-    // then verify the fallback path clamps threatLevel to >= 1
-    const impossible = prefs({
-      seed: 12345,
-      threatLevel: 1,
-      threatUnconfirmed: 0,
-      showUnconfirmed: false,
-      players: 1,
-      // Force failure with impossible data operation counts for the mission length
-      incomingDataRange: [6, 6],
-      dataTransferRange: [10, 10],
-      minPhaseTime: [10, 10, 10],
-      maxPhaseTime: [10, 10, 10],
-    });
-    // This should either succeed with a fallback or throw a clear error.
-    // It should NOT produce a mission with threatLevel <= 0.
-    try {
-      const result = generateRandomMission(impossible);
-      // If it succeeded via fallback, the mission should have at least 1 threat point
-      const threatPoints = result.events.events
-        .filter((e) => e.event instanceof Threat)
-        .reduce((a, e) => a + (e.event as Threat).threatLevel, 0);
-      expect(threatPoints).toBeGreaterThanOrEqual(1);
-    } catch (e) {
-      // A clear error is acceptable; a silent negative threatLevel is not.
-      expect((e as Error).message).toMatch(/could not generate/i);
+describe('low threat levels with fewer than 5 players', () => {
+  it('keeps at least 1 threat point instead of falling back to a much harder standard mission', () => {
+    for (const mode of MISSION_MODES) {
+      const profile = PROFILES[mode];
+      for (const threatLevel of range(1, 3)) {
+        const mission = generateRandomMission(
+          toMissionPreferences({
+            mode,
+            players: 4,
+            resolveUnconfirmed: true,
+            threatLevel,
+            missionLength: profile.defaultMissionLength,
+            incomingData: profile.defaultIncomingData,
+            dataTransfers: profile.defaultDataTransfers,
+            seed: 5,
+          }),
+        );
+        const points = sum(threatsOn(mission.events).map((t) => t.threatLevel));
+        expect(mission.fellBack, `${mode} level ${threatLevel}`).toBe(false);
+        expect(points, `${mode} level ${threatLevel}`).toBe(Math.max(1, threatLevel - profile.unconfirmedPoints));
+      }
     }
   });
 });
 
-describe('EventList.addEvent has no dead replacement branch', () => {
+describe('EventList.addEvent at an occupied time', () => {
   it('rejects adding an event at the exact same time as an existing event', () => {
     const list = new EventList();
     list.addPhaseEvents(240, 210, 150);
@@ -222,19 +202,16 @@ describe('placeThreats lastThreatTime', () => {
     threats[0] = new ThreatGroup(null, Threat.external(1, true, false, 1));
 
     const bundle = { incomingData: [0, 0, 0] as [number, number, number], dataTransfers: [1, 0, 0] as [number, number, number], success: true };
-    const gen = new PhasesGenerator(threats, createRng(42), [240, 210, 150], bundle, []);
-    const list = gen.generate(20);
-    expect(list).not.toBeNull();
-
-    const threatEvent = list!.events.find((e) => e.event instanceof Threat);
-    const dtEvent = list!.events.find((e) => e.event.kind === 'dataTransfer');
-    expect(threatEvent).toBeDefined();
-    expect(dtEvent).toBeDefined();
-
-    // With lastThreatTime > 0, the "after wave" positioning is attempted.
-    // The data transfer should be placed after the threat ends (within the
-    // 30-second window), not randomly before it.
-    expect(dtEvent!.time).toBeGreaterThanOrEqual(threatEvent!.time + 15);
+    // many seeds: a randomly placed transfer often lands after the threat by luck
+    for (const seed of range(1, 50)) {
+      const list = new PhasesGenerator(threats, createRng(seed), [240, 210, 150], bundle, []).generate(20);
+      expect(list, `seed ${seed}`).not.toBeNull();
+      const threatTime = list!.events.find((e) => e.event instanceof Threat)!.time;
+      const transferTime = list!.events.find((e) => e.event.kind === 'dataTransfer')!.time;
+      // right after the 15 second threat, within the 30 second window
+      expect(transferTime, `seed ${seed}`).toBeGreaterThanOrEqual(threatTime + 15);
+      expect(transferTime, `seed ${seed}`).toBeLessThanOrEqual(threatTime + 31);
+    }
   });
 
   it('tracks the last threat before the final turn when there are multiple threats', () => {

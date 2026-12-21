@@ -296,7 +296,7 @@ describe('reproducibility', () => {
     for (const seed of range(1, 500)) {
       const chunks = generateWhiteNoiseChunks(createRng(seed), [45, 60]);
       expect(inRange(sum(chunks), [45, 60])).toBe(true);
-      expect(chunks.every((c) => inRange(c, [1, 20]))).toBe(true);
+      expect(chunks.every((c) => inRange(c, [9, 20]))).toBe(true);
     }
   });
 
