@@ -25,6 +25,11 @@ const THREAT_LENGTH = new Threat().lengthInSeconds;
 const FIRST_DATA_TRANSFER_START = 10;
 const WHITE_NOISE_EARLIEST_START = 10;
 const WHITE_NOISE_RESTORED_LENGTH = new WhiteNoiseRestored().lengthInSeconds;
+/**
+ * Shortest piece when a chunk that does not fit is halved, also the shortest
+ * white noise in the book missions. Raising it to the usual 9 seconds costs
+ * missions packed with data operations much, or all, of their white noise.
+ */
 const MIN_WHITE_NOISE_CHUNK = 5;
 /** ambush attempts (the Android app tries up to 100000 times) */
 const AMBUSH_ATTEMPTS = 1000;
@@ -39,7 +44,7 @@ export class PhasesGenerator {
   ) {}
 
   generate(tries: number): EventList | null {
-    for (let i = 0; i <= tries; i++) {
+    for (let i = 0; i < tries; i++) {
       const list = new EventList();
       if (this.generatePhases(list)) return list;
     }
@@ -117,7 +122,11 @@ export class PhasesGenerator {
     return true;
   }
 
-  /** Returns the time of the last threat placed (for data transfers), or null when they don't fit. */
+  /**
+   * Returns the start time of the last threat before the final turn (used to
+   * position the first data transfer after the initial threat wave), or 0 when
+   * there are no such threats. Returns null when the threats don't fit.
+   */
   private placeThreats(
     list: EventList,
     threats: readonly ThreatGroup[],
@@ -159,7 +168,10 @@ export class PhasesGenerator {
         if (start > latest) return null;
       }
       currentTime = start + threat.lengthInSeconds;
-      if (index > 0 && turn < lastTurn) lastThreatTime = start;
+      // Track the last threat before the final turn: the first data transfer
+      // is placed after this "wave" but before the last turn's threats.
+      // (Threats on the last turn start too late for a data transfer to follow.)
+      if (turn < lastTurn) lastThreatTime = start;
     }
     return lastThreatTime;
   }

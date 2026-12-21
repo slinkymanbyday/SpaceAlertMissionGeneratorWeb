@@ -88,11 +88,18 @@ function logFor(event: MissionEvent, time: number, spans: TextSpan[]): LogEntry 
   return { kind: event.kind, time, spans, textColor: event.textColor, timeColor: event.timeColor };
 }
 
+/** "Time T+n" for the turn of a threat. */
+function turnElement(threat: Threat): Element {
+  const element = THREAT_TIMES[threat.time - 1];
+  if (!element) throw new Error(`Threat turn out of range: ${threat.time} (expected 1-8)`);
+  return element;
+}
+
 /** Spoken parts of a threat ("Unconfirmed report. Time T+3. Serious threat. Zone red.") */
 function threatElements(threat: Threat): Element[] {
   const parts: Element[] = [];
   if (!threat.isConfirmed) parts.push('UnconfirmedReport');
-  parts.push(THREAT_TIMES[threat.time - 1]);
+  parts.push(turnElement(threat));
   if (threat.isSerious) parts.push(threat.isInternal ? 'SeriousInternalThreat' : 'SeriousThreat');
   else parts.push(threat.isInternal ? 'InternalThreat' : 'Threat');
   if (!threat.isInternal) parts.push(zoneOf(threat).element);
@@ -102,7 +109,7 @@ function threatElements(threat: Threat): Element[] {
 function threatSpans(threat: Threat): TextSpan[] {
   const spans: TextSpan[] = [];
   if (!threat.isConfirmed) spans.push({ text: `[${GRAMMAR.UnconfirmedReport.text}: `, bold: true });
-  spans.push({ text: GRAMMAR[THREAT_TIMES[threat.time - 1]].text, bold: true }, { text: '. ' });
+  spans.push({ text: GRAMMAR[turnElement(threat)].text, bold: true }, { text: '. ' });
   const kind: Element = threat.isSerious
     ? threat.isInternal
       ? 'SeriousInternalThreat'

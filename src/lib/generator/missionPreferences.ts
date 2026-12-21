@@ -68,10 +68,11 @@ export function toMissionPreferences(settings: RandomMissionSettings): MissionPr
     prefs.threatUnconfirmed = unconfirmedValue;
   } else {
     // unconfirmed reports are normal threats with 5 players and left out with
-    // fewer, so generate without them and lower the difficulty instead
+    // fewer, so generate without them and lower the difficulty instead (to no
+    // less than 1: a mission without threats cannot be generated)
     prefs.showUnconfirmed = false;
     prefs.threatUnconfirmed = 0;
-    if (prefs.players !== 5) prefs.threatLevel -= unconfirmedValue;
+    if (prefs.players !== 5) prefs.threatLevel = Math.max(1, prefs.threatLevel - unconfirmedValue);
   }
   prefs.incomingDataRange = settings.incomingData;
   prefs.dataTransferRange = settings.dataTransfers;
