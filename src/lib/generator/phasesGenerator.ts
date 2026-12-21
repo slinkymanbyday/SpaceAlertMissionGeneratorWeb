@@ -25,6 +25,11 @@ const THREAT_LENGTH = new Threat().lengthInSeconds;
 const FIRST_DATA_TRANSFER_START = 10;
 const WHITE_NOISE_EARLIEST_START = 10;
 const WHITE_NOISE_RESTORED_LENGTH = new WhiteNoiseRestored().lengthInSeconds;
+/**
+ * Shortest piece when a chunk that does not fit is halved, also the shortest
+ * white noise in the book missions. Raising it to the usual 9 seconds costs
+ * missions packed with data operations much, or all, of their white noise.
+ */
 const MIN_WHITE_NOISE_CHUNK = 5;
 /** ambush attempts (the Android app tries up to 100000 times) */
 const AMBUSH_ATTEMPTS = 1000;

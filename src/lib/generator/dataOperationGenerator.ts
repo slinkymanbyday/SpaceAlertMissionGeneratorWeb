@@ -102,7 +102,9 @@ export function generateWhiteNoiseChunks(
       }
       if (!merged) {
         // no chunk has room: share the last chunk and the leftover between two
-        // chunks, so neither is too long nor a blackout of a second or two
+        // chunks, so neither is too long nor a blackout of a second or two.
+        // Together they exceed the maximum, so both halves reach the minimum
+        // as long as it is at most half of the maximum + 1 (9-20 is fine)
         const both = chunks.pop()! + time;
         const half = Math.trunc(both / 2);
         chunks.push(both - half, half);

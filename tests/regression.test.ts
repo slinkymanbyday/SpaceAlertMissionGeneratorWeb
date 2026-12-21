@@ -93,11 +93,17 @@ describe('spread with empty overflowOrder', () => {
 describe('PhasesGenerator.generate attempt count', () => {
   it('runs exactly `tries` attempts, not tries + 1', () => {
     const threats = Array.from({ length: 8 }, () => new ThreatGroup(null, null));
+    threats[0] = new ThreatGroup(null, Threat.external(1, true, false, 1));
     const bundle = { incomingData: [0, 0, 0] as [number, number, number], dataTransfers: [0, 0, 0] as [number, number, number], success: true };
+    // a threat never fits in a 5 second phase; each attempt adds the phase events once
     const gen = new PhasesGenerator(threats, createRng(1), [5, 5, 5], bundle, []);
-    const attempts = vi.spyOn(gen as unknown as { generatePhases(list: EventList): boolean }, 'generatePhases').mockReturnValue(false);
-    expect(gen.generate(3)).toBeNull();
-    expect(attempts).toHaveBeenCalledTimes(3);
+    const attempts = vi.spyOn(EventList.prototype, 'addPhaseEvents');
+    try {
+      expect(gen.generate(3)).toBeNull();
+      expect(attempts).toHaveBeenCalledTimes(3);
+    } finally {
+      attempts.mockRestore();
+    }
   });
 });
 
